@@ -1,0 +1,65 @@
+{
+  "name": "bronze",
+  "version": "1.0.0",
+  "description": "Play a living statue. Passersby try to make you crack; Presage SmartSpectra is the referee.",
+  "main": "src/main/main.cjs",
+  "scripts": {
+    "build:renderer": "esbuild src/renderer/app.js --bundle --outfile=dist/renderer.js --platform=browser --format=iife --log-level=warning",
+    "build:preload": "esbuild src/main/preload.cjs --bundle --outfile=dist/preload.cjs --platform=node --format=cjs --external:electron --log-level=warning",
+    "build": "npm run build:renderer && npm run build:preload",
+    "start": "npm run build && electron .",
+    "practice": "npm run build && electron . --practice",
+    "test": "node --test test/*.test.js",
+    "smoke": "npm run build && electron . --autoplay=practice --shots=docs/shots --user-data=.smoke-profile",
+    "walk": "npm run build && electron . --autoplay=walk --shots=docs/walk --user-data=.smoke-profile",
+    "tour": "npm run build && electron . --autoplay=tour --shots=docs/tour --user-data=.smoke-profile",
+    "dist:mac": "npm run build && npx --yes electron-builder@26 --mac --arm64",
+    "dist:win": "npm run build && npx --yes electron-builder@26 --win --x64"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@smartspectra/node-sdk": "3.5.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "esbuild": "0.28.2"
+  },
+  "build": {
+    "appId": "dev.codeswithroh.bronze",
+    "productName": "Bronze",
+    "files": [
+      "src/**",
+      "dist/**",
+      "package.json",
+      "node_modules/**",
+      "!node_modules/@smartspectra/node-sdk-*/**"
+    ],
+    "mac": {
+      "category": "public.app-category.games",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Bronze uses the camera, on this computer only, to referee your living-statue performance."
+      },
+      "extraResources": [
+        {
+          "from": "node_modules/@smartspectra/node-sdk-darwin-${arch}/",
+          "to": "smartspectra/"
+        }
+      ]
+    },
+    "win": {
+      "extraResources": [
+        {
+          "from": "node_modules/@smartspectra/node-sdk-win32-${arch}/",
+          "to": "smartspectra/"
+        }
+      ]
+    }
+  }
+}

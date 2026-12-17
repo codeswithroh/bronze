@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'" />
+  <title>Bronze</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <!-- HUD -->
+  <header id="hud" hidden>
+    <div class="hud-left">
+      <div class="stat"><span class="k">Time</span><span id="hudTime" class="v">3:00</span></div>
+      <div class="stat"><span class="k">Tips</span><span id="hudTips" class="v">£0.00</span></div>
+      <div class="stat"><span class="k">Watching</span><span id="hudCrowd" class="v">2</span></div>
+      <div class="stat"><span class="k">Cracks</span><span id="hudCracks" class="v cracks">◇◇◇</span></div>
+      <div class="stat streak-stat"><span class="k">Streak</span><span id="hudStreak" class="v">×1</span><div class="mini"><i id="streakFill"></i></div></div>
+      <div class="stat meter-stat"><span class="k">Suspicion</span><div class="meter"><i id="meterFill"></i></div><span id="meterWord" class="w">They believe you</span></div>
+    </div>
+    <div id="modeTag" class="mode-tag"></div>
+  </header>
+
+  <!-- show overlays: the challenge banner, big stamps, the suspicion vignette -->
+  <div id="vignette" class="vignette" aria-hidden="true"></div>
+  <div id="banner" class="banner" hidden><div id="bannerText" class="bt">DON'T SMILE</div><div class="drain"><i id="bannerDrain"></i></div></div>
+  <div id="stamp" class="stamp" aria-live="polite"></div>
+
+  <!-- the referee's live view: what SmartSpectra is reporting right now -->
+  <aside id="referee" hidden>
+    <h3>What the referee sees</h3>
+    <div class="row" data-k="pulse"><span class="name">Pulse</span><span class="val" id="rPulse">—</span><div class="bar"><i></i><b></b></div></div>
+    <div class="row" data-k="breath"><span class="name">Breathing</span><span class="val" id="rBreath">—</span></div>
+    <div class="row" data-k="smile"><span class="name">Smile</span><span class="val" id="rSmile">—</span><div class="bar"><i></i><b></b></div></div>
+    <div class="row" data-k="still"><span class="name">Head shift</span><span class="val" id="rStill">—</span><div class="bar"><i></i><b></b></div></div>
+    <div class="row" data-k="talk"><span class="name">Talking</span><span class="val" id="rTalk">—</span></div>
+    <div class="row" data-k="blink"><span class="name">Blink</span><span class="val" id="rBlink">—</span></div>
+    <div class="row" data-k="calm"><span class="name">Crowd calm</span><span class="val" id="rCalm">—</span><div class="bar"><i></i></div></div>
+    <p class="fine"><span id="refSource">Live from the Presage SmartSpectra SDK, on this computer.</span> The white tick is your personal line, set while the patina dried.</p>
+    <p id="boostNote" class="fine boost" hidden>Low-light boost on: your room is dim, so the camera picture is brightened in software before the SDK sees it. Readings may be noisier; a lamp in front of you helps most.</p>
+  </aside>
+
+  <div id="toast" aria-live="polite"></div>
+  <div id="hint" aria-live="polite" hidden></div>
+
+  <!-- Intro + consent -->
+  <section id="intro" class="screen">
+    <div class="card intro-card">
+      <p class="eyebrow">A street-performance game for one webcam</p>
+      <h1>Bronze</h1>
+      <p class="lede">Play a living statue in a plaza at dusk. Passersby will try to make you crack. Hold still, keep a straight face, breathe low — and the crowd (and the tips) will grow.</p>
+      <ul class="cast">
+        <li><b>The joke kid</b> wants a smile.</li>
+        <li><b>The pigeon</b> lands on your head. Don’t flinch.</li>
+        <li><b>The lost tourist</b> asks you a question. Don’t answer.</li>
+        <li><b>The photographer</b> counts down. Don’t blink.</li>
+        <li><b>The drummer</b> makes you jump. How fast do you settle?</li>
+      </ul>
+      <details class="consent" open>
+        <summary>Before the camera turns on</summary>
+        <ul>
+          <li>The camera runs only while you are on the plinth: a ~1-minute casting, then a 3-minute show. It stops when the show ends.</li>
+          <li>Frames are processed on this computer by the Presage SmartSpectra SDK. <b>No video or images are uploaded or saved.</b> Presage’s servers are contacted only to check your API key and count usage.</li>
+          <li>SDK telemetry is <b>turned off</b>. No AI service is used.</li>
+          <li>Bronze keeps only your encrypted API key, a mute setting and your best take (tips, cracks, crowd). <b>Delete my data</b> removes all of it.</li>
+          <li>A game, not a health tool: it compares readings with your own baseline and never diagnoses anything.</li>
+        </ul>
+      </details>
+      <div class="actions">
+        <button id="btnLive" class="primary">Allow camera &amp; step onto the plinth</button>
+        <button id="btnPractice" class="ghost">Practice with the keyboard (no camera)</button>
+      </div>
+      <div class="footer-links">
+        <button id="btnSettings" class="link">API key &amp; data</button>
+        <span id="bestTake"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- API key / data -->
+  <section id="settings" class="screen" hidden>
+    <div class="card">
+      <h2>Presage API key</h2>
+      <p>Bronze uses a free developer key from Presage. It is stored on this computer, encrypted by your operating system’s keychain.</p>
+      <input id="keyInput" type="password" placeholder="Paste your SmartSpectra API key" autocomplete="off" spellcheck="false" />
+      <p id="keyStatus" class="fine"></p>
+      <div class="actions">
+        <button id="btnSaveKey" class="primary">Save key</button>
+        <button id="btnGetKey" class="ghost">Get a free key</button>
+      </div>
+      <hr />
+      <h2>Your data</h2>
+      <p>Everything Bronze has saved: the encrypted key, the mute setting, your best take. Nothing else exists.</p>
+      <div class="actions">
+        <button id="btnDelete" class="danger">Delete my data</button>
+        <button id="btnBack" class="ghost">Back</button>
+      </div>
+      <p id="deleteStatus" class="fine"></p>
+    </div>
+  </section>
+
+  <!-- Casting: the patina sets while the baseline forms -->
+  <section id="patina" class="screen top side" hidden>
+    <div class="card slim">
+      <p class="eyebrow">Casting your statue</p>
+      <h2 id="patinaTitle">The bronze is setting…</h2>
+      <p class="fine">Sit the way you’ll sit for the show: shoulders in view, soft gaze, slow breaths. Your resting face, pulse and breathing become <b>your</b> lines for the referee.</p>
+      <div class="prog" id="pFace"><span>Resting face &amp; stillness</span><em></em><div class="bar"><i></i></div></div>
+      <div class="prog" id="pPulse"><span>Resting pulse</span><em></em><div class="bar"><i></i></div></div>
+      <div class="prog" id="pBreath"><span>Breathing pace</span><em></em><div class="bar"><i></i></div></div>
+      <div class="actions">
+        <button id="btnStartShow" class="primary" disabled>Open the show</button>
+        <button id="btnCancel" class="ghost">Step down</button>
+      </div>
+      <p id="patinaNote" class="fine"></p>
+    </div>
+  </section>
+
+  <!-- What Presage sees, with an outline to fill: casting and pauses only -->
+  <figure id="framing" hidden>
+    <div class="view">
+      <video id="framingVideo" muted playsinline></video>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 20 C60 20 64 28 64 37 C64 46 59 54 56 57 C56 62 58 64 64 66 C78 70 86 76 88 100 M50 20 C40 20 36 28 36 37 C36 46 41 54 44 57 C44 62 42 64 36 66 C22 70 14 76 12 100"/></svg>
+    </div>
+    <figcaption id="framingText" aria-live="polite">Starting the camera…</figcaption>
+  </figure>
+
+  <!-- Paused: the SDK can't measure right now -->
+  <section id="pause" class="screen" hidden>
+    <div class="card slim center">
+      <p class="eyebrow">The plaza waits</p>
+      <h2 id="pauseText">…</h2>
+      <p class="fine">The show is paused and nothing counts against you until the camera can see you clearly again.</p>
+    </div>
+  </section>
+
+  <!-- Act II -->
+  <section id="act2" class="screen" hidden>
+    <div class="card act2-card">
+      <p class="eyebrow">Act II · Midnight</p>
+      <h2>Night Walk</h2>
+      <p>The crowd has gone home. Climb down from the plinth and cross the old town to the <b>Mermaid</b> at the fountain, bringing <b>your hat</b> and <b>a rose</b>, before dawn.</p>
+      <ul class="act2-rules">
+        <li><b>Hop</b> only while nobody’s looking. The light on the cobbles is where each person can see.</li>
+        <li>A <b>?</b> means someone’s about to turn. <b>Freeze for real</b>: the camera is still on your face, and a twitch or a grin gives you away.</li>
+        <li>Duck into <b>bushes</b>, or pose on an <b>empty pedestal</b>: nobody looks twice at a statue on a pedestal.</li>
+        <li>The market <b>dog</b> sleeps lightly. It wakes if you hop past, or if it hears your heart racing above your calm line.</li>
+      </ul>
+      <p class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> hop · hold <kbd>Shift</kbd> to creep quietly</p>
+      <div class="actions">
+        <button id="btnClimb" class="primary">Climb down</button>
+        <button id="btnSkipWalk" class="ghost">Skip to the notes</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="walkHud" hidden>
+    <div class="stat"><span class="k">Where</span><span class="v" id="wZone">Lamplighter Lane</span></div>
+    <div class="stat"><span class="k">Dawn in</span><span class="v" id="wTime">6:00</span></div>
+    <div class="stat"><span class="k">Found</span><span class="v" id="wItems">🎩 🌹</span></div>
+    <div class="stat"><span class="k">Cracks</span><span class="v" id="wCracks">◇◇◇</span></div>
+    <div class="stat meter-stat" id="wAlarmStat"><span class="k">Noticed</span><div class="meter"><i id="wAlarm"></i></div><span class="w" id="wAlarmWord">Nobody’s looking</span></div>
+  </div>
+  <div id="walkKeys" hidden><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> hop · <kbd>Shift</kbd> creep · when you see <b>?</b>, freeze</div>
+
+  <!-- End -->
+  <section id="end" class="screen" hidden>
+    <div class="card end-card">
+      <p class="eyebrow" id="endEyebrow">Curtain</p>
+      <h2 id="endTitle">The plaza applauds.</h2>
+      <div class="end-stats">
+        <div><span class="k">Tips</span><span class="v" id="eTips">£0.00</span></div>
+        <div><span class="k">Biggest crowd</span><span class="v" id="eCrowd">0</span></div>
+        <div><span class="k">Cracks</span><span class="v" id="eCracks">0/3</span></div>
+        <div><span class="k">Stillest stretch</span><span class="v" id="eStill">0 s</span></div>
+      </div>
+      <canvas id="ePlaque" class="plaque" width="1040" height="436" aria-label="A bronze plaque engraved with your breathing during the show"></canvas>
+      <p id="eBest" class="fine"></p>
+      <h3>Referee’s notes</h3>
+      <ol id="eNotes" class="notes"></ol>
+      <div class="actions">
+        <button id="btnPostcard" class="primary">Save a postcard</button>
+        <button id="btnAgain" class="ghost">Perform again</button>
+        <button id="btnHome" class="ghost">Back to start</button>
+      </div>
+      <p id="postcardStatus" class="fine"></p>
+    </div>
+  </section>
+
+  <div id="practiceKeys" hidden>
+    Practice: hold <kbd>S</kbd> smile · <kbd>M</kbd> move · <kbd>T</kbd> talk · <kbd>B</kbd> blink · <kbd>H</kbd> hold breath · <kbd>P</kbd> racing pulse
+  </div>
+  <button id="btnMute" class="mute" title="Sound on/off">♪</button>
+
+  <script src="../../dist/renderer.js"></script>
+</body>
+</html>

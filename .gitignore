@@ -1,0 +1,15 @@
+node_modules/
+dist/
+release/
+.smoke-profile/
+docs/shots/
+.env
+.DS_Store
+docs/tour
+
+docs/walk/
+docs/live/
+.gstack/
+*.log
+# camera images and working screenshots stay local
+docs/*.png
