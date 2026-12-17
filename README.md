@@ -2,6 +2,8 @@
 
 **Play a living statue. Passersby try to make you crack. Presage SmartSpectra is the referee.**
 
+**[Watch the demo (1:27)](https://www.youtube.com/watch?v=PU3XqQqyDv0)**
+
 ![The joke kid delivers the punchline to the bronze bust in the 3D plaza](docs/joker.jpg)
 
 You're a bronze bust on a plinth in a snowy plaza at dusk, rendered in real-time 3D. Your webcam picture is cast in bronze, live, and wrapped onto the bust's face, and the head turns when you turn yours. One at a time, passersby walk up and test you:
